@@ -43,13 +43,15 @@ DIST = ROOT / "dist"
 FAMILY = "rrr-flag-kit"
 AUTHOR = "radzap"
 LICENSE = "MIT"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PUA_START = 0xE001
 UPM = 1000
-FLAG_H = 1000            # flag height in font units (= 1em)
-FLAG_W = 1500            # 3:2
-DESCENT = 200            # flag sits from -200 to 800, like an emoji on the baseline
-ASCENT = FLAG_H - DESCENT
+FLAG_HEIGHT_EM = 0.7     # flag height = cap height ("M") of typical UI fonts; width = 1.05em
+FLAG_H = round(UPM * FLAG_HEIGHT_EM)   # 700: flag sits on the baseline, from 0 to cap height
+FLAG_W = FLAG_H * 3 // 2               # 1050: 3:2
+EMOJI_PAD = 60           # side spacing added (GPOS) only to flags produced from emoji sequences
+ASCENT = 800             # line metrics (hhea / OS/2): same as a typical text font
+DESCENT = 200
 RI_BASE = 0x1F1E6        # REGIONAL INDICATOR SYMBOL LETTER A
 BLACK_FLAG = 0x1F3F4
 TAG_BASE = 0xE0000       # TAG characters: E0020..E007E, CANCEL TAG E007F
@@ -178,7 +180,7 @@ def draw_glyph(d_list, vb):
         parse_path(d, p.getPen())
         paths.append(p)
     rec = RecordingPen()
-    pathops.union(paths, TransformPen(rec, (s, 0, 0, -s, -x0 * s, ASCENT + y0 * s)))
+    pathops.union(paths, TransformPen(rec, (s, 0, 0, -s, -x0 * s, FLAG_H + y0 * s)))
     tt = TTGlyphPen(None)
     rec.replay(Cu2QuPen(tt, max_err=1.0, reverse_direction=REVERSE))
     return tt.glyph()
@@ -206,8 +208,8 @@ def rect_glyph(x0, y0, x1, y1, hole=None):
 
 def black_flag_glyph():
     pen = TTGlyphPen(None)
-    for pts in ([(150, -200), (150, 800), (230, 800), (230, -200)],
-                [(230, 760), (230, 260), (500, 330), (750, 220), (900, 280), (900, 780), (750, 720), (500, 830)]):
+    for pts in ([(100, 0), (100, FLAG_H), (160, FLAG_H), (160, 0)],
+                [(160, 680), (160, 300), (380, 350), (580, 270), (700, 310), (700, 690), (580, 650), (380, 730)]):
         pen.moveTo(pts[0])
         for p in pts[1:]:
             pen.lineTo(p)
@@ -264,15 +266,20 @@ def build_font(flags, entries, cps):
         advances[gname] = FLAG_W
         glyph_order.append(gname)
         color_layers[gname] = refs
+        # twin glyph used for emoji sequences: same drawing, gets side spacing via GPOS 'dist'
+        glyphs[gname + ".e"] = draw_glyph(merged[0][0], vb)
+        advances[gname + ".e"] = FLAG_W
+        glyph_order.append(gname + ".e")
+        color_layers[gname + ".e"] = refs
 
     # emoji support glyphs
     for i in range(26):
         n = f"ri_{chr(97 + i)}"
-        glyphs[n] = rect_glyph(80, -120, 620, 720, (150, -50, 550, 650))
-        advances[n] = 700
+        glyphs[n] = rect_glyph(60, 0, 540, FLAG_H, (120, 60, 480, FLAG_H - 60))
+        advances[n] = 600
         glyph_order.append(n)
     glyphs["u1F3F4"] = black_flag_glyph()
-    advances["u1F3F4"] = 1000
+    advances["u1F3F4"] = 800
     glyph_order.append("u1F3F4")
     tag_names = {}
     for c in range(0x20, 0x80):
@@ -299,9 +306,13 @@ def build_font(flags, entries, cps):
     for e in entries:
         seq = emoji_sequence(e["code"])
         if seq and e["code"] in flag_glyph:
-            subs.append(f"    sub {seq_glyphs(seq)} by {flag_glyph[e['code']]};")
+            subs.append(f"    sub {seq_glyphs(seq)} by {flag_glyph[e['code']]}.e;")
+    emoji_glyphs = " ".join(sorted(g + ".e" for g in set(flag_glyph.values())))
     fea = ("languagesystem DFLT dflt;\nlanguagesystem latn dflt;\n"
-           "feature ccmp {\n" + "\n".join(subs) + "\n} ccmp;\n")
+           "feature ccmp {\n" + "\n".join(subs) + "\n} ccmp;\n"
+           f"@EMOJI = [{emoji_glyphs}];\n"
+           # 'dist' is always applied by HarfBuzz/DirectWrite/CoreText and cannot be switched off by font-kerning
+           f"feature dist {{\n    pos @EMOJI <{EMOJI_PAD} 0 {2 * EMOJI_PAD} 0>;\n}} dist;\n")
 
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(glyph_order)
@@ -325,7 +336,7 @@ def build_font(flags, entries, cps):
     })
     fb.setupOS2(sTypoAscender=ASCENT, sTypoDescender=-DESCENT, sTypoLineGap=0,
                 usWinAscent=ASCENT, usWinDescent=DESCENT, fsType=0, achVendID="RRRF",
-                sxHeight=500, sCapHeight=700, fsSelection=0x40 | 0x80, usWeightClass=400, version=4)
+                sxHeight=500, sCapHeight=FLAG_H, fsSelection=0x40 | 0x80, usWeightClass=400, version=4)
     fb.setupPost(keepGlyphNames=False)
     stamp = timestampFromString("Mon Jan  5 00:00:00 2026")  # fixed: reproducible builds
     fb.setupHead(unitsPerEm=UPM, fontRevision=float(VERSION.rsplit(".", 1)[0]), created=stamp, modified=stamp)
@@ -371,7 +382,7 @@ def write_outputs(font, entries, flags, cps, flag_glyph):
             font_face,
             ".fi {\n  font-family: \"" + FAMILY + "\" !important;\n  font-style: normal;\n  font-weight: normal;\n"
             "  font-variant: normal;\n  text-transform: none;\n  line-height: 1;\n  display: inline-block;\n"
-            "  vertical-align: -0.2em;\n  speak: never;\n  -webkit-font-smoothing: antialiased;\n"
+            "  vertical-align: baseline;\n  speak: never;\n  -webkit-font-smoothing: antialiased;\n"
             "  -moz-osx-font-smoothing: grayscale;\n}\n.fi::before { display: inline-block; }"]
     for e in entries:
         icon.append(f".fi-{e['code']}::before {{ content: {css_escape(cps[e['code']])}; }}")
@@ -392,8 +403,8 @@ def write_outputs(font, entries, flags, cps, flag_glyph):
     (css / f"{FAMILY}-emoji.css").write_text(emoji, "utf-8", newline="\n")
 
     svgcss = [f"/* {FAMILY} {VERSION} - SVG background flags. Usage: <span class=\"fs fs-sk\"></span> */",
-              ".fs {\n  display: inline-block;\n  width: 1.5em;\n  height: 1em;\n  line-height: 1em;\n"
-              "  vertical-align: -0.2em;\n  background: no-repeat center / contain;\n}"]
+              f".fs {{\n  display: inline-block;\n  width: {FLAG_HEIGHT_EM * 1.5:g}em;\n  height: {FLAG_HEIGHT_EM:g}em;\n"
+              "  vertical-align: baseline;\n  background: no-repeat center / contain;\n}"]
     for e in entries:
         svgcss.append(f".fs-{e['code']} {{ background-image: url(\"../svg/{e['code']}.svg\"); }}")
     (css / f"{FAMILY}-svg.css").write_text("\n".join(svgcss) + "\n", "utf-8", newline="\n")
@@ -412,7 +423,7 @@ def write_outputs(font, entries, flags, cps, flag_glyph):
             "sameFlagAs": same or None,
         })
         meta.append(item)
-    (DIST / f"{FAMILY}.json").write_text(json.dumps({"name": FAMILY, "version": VERSION, "author": AUTHOR, "license": LICENSE, "fontFamily": FAMILY,
+    (DIST / f"{FAMILY}.json").write_text(json.dumps({"name": FAMILY, "version": VERSION, "author": AUTHOR, "license": LICENSE, "fontFamily": FAMILY, "flagHeightEm": FLAG_HEIGHT_EM,
                                                      "flags": meta}, ensure_ascii=False, indent=1) + "\n",
                                          "utf-8", newline="\n")
 

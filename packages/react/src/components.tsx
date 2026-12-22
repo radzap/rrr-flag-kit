@@ -1,6 +1,6 @@
 import * as React from "react";
 import { getFlag } from "./data";
-import type { FlagCode } from "./generated";
+import { FLAG_HEIGHT_EM, type FlagCode } from "./generated";
 
 type Size = number | string;
 
@@ -14,13 +14,19 @@ export function setFlagSvgBase(url: string | null): void {
   globalSvgBase = url && !url.endsWith("/") ? url + "/" : url;
 }
 const css = (v: Size) => (typeof v === "number" ? `${v}px` : v);
+const W_EM = +(FLAG_HEIGHT_EM * 1.5).toFixed(4);
+/** CSS width for a flag of the given height. */
+const widthOf = (h: Size) => (typeof h === "number" ? `${+(h * 1.5).toFixed(3)}px` : `calc(${h} * 1.5)`);
+/** font-size that makes the font glyph exactly `h` tall. */
+const fontSizeFor = (h: Size) => (typeof h === "number" ? `${+(h / FLAG_HEIGHT_EM).toFixed(3)}px` : `calc(${h} / ${FLAG_HEIGHT_EM})`);
 
 interface CommonProps {
   /** Flag code, case-insensitive: "sk", "SK", "gb-eng", "eu". */
   code: FlagCode | Uppercase<FlagCode> | (string & {});
   /**
-   * Flag height (width is 1.5x). Number = px, string = any CSS length ("1em", "2rem").
-   * Defaults to 1em, so the flag scales with the surrounding font-size.
+   * Flag height (width is 1.5x). Number = px, string = any CSS length ("16px", "2rem").
+   * Default: about the height of a capital M of the surrounding text (0.7em), sitting on the
+   * baseline, so it scales with font-size.
    */
   size?: Size;
   /**
@@ -51,7 +57,7 @@ export const Flag = React.forwardRef<HTMLElement, FlagProps>(function Flag(
     <i
       ref={ref}
       className={className ? `rfk ${className}` : "rfk"}
-      style={size !== undefined ? { fontSize: css(size), ...style } : style}
+      style={size !== undefined ? { fontSize: fontSizeFor(size), ...style } : style}
       data-flag={flag.code}
       {...a11y(title, flag.name, rest["aria-hidden"])}
       {...rest}
@@ -66,7 +72,7 @@ export type FlagBackgroundProps = CommonProps & Omit<React.HTMLAttributes<HTMLEl
   as?: React.ElementType;
   /** "contain" keeps the whole flag visible (default for icons), "cover" fills the box (default with children). */
   fit?: "contain" | "cover";
-  /** Explicit width/height. Without them an icon is 1.5em x 1em (or `size` based). */
+  /** Explicit width/height. Without them an icon is 1.05em x 0.7em (or `size` based). */
   width?: Size;
   height?: Size;
   /** CSS background-position, e.g. "left" to keep a hoist-side emblem visible with fit="cover". Default "center". */
@@ -89,7 +95,7 @@ export const FlagBackground = React.forwardRef<HTMLElement, FlagBackgroundProps>
   const box: React.CSSProperties = {};
   if (size !== undefined) {
     box.height = css(size);
-    box.width = typeof size === "number" ? `${size * 1.5}px` : `calc(${size} * 1.5)`;
+    box.width = widthOf(size);
   }
   if (width !== undefined) box.width = css(width);
   if (height !== undefined) box.height = css(height);
@@ -100,8 +106,8 @@ export const FlagBackground = React.forwardRef<HTMLElement, FlagBackgroundProps>
     // URL mode: self-contained inline styles, background.css not needed
     Object.assign(box, {
       display: container ? undefined : "inline-block",
-      verticalAlign: container ? undefined : "-0.2em",
-      width: box.width ?? "1.5em", height: box.height ?? "1em",
+      verticalAlign: container ? undefined : "baseline",
+      width: box.width ?? `${W_EM}em`, height: box.height ?? `${FLAG_HEIGHT_EM}em`,
       backgroundImage: `url("${base.endsWith("/") ? base : base + "/"}${flag.code}.svg")`,
       backgroundRepeat: "no-repeat", backgroundSize: cover ? "cover" : "contain", backgroundPosition: "center",
     });

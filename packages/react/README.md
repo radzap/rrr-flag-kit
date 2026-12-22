@@ -19,7 +19,7 @@ npm install rrr-flag-kit-react
 import { Flag } from "rrr-flag-kit-react";
 import "rrr-flag-kit-react/style.css";          // once, e.g. in main.tsx
 
-<Flag code="sk" />                 // 1em tall, scales with font-size
+<Flag code="sk" />                 // as tall as a capital M (0.7em), on the baseline
 <Flag code="DE" size={32} />       // 32 px tall, 48 px wide (case-insensitive code)
 <Flag code="gb-sct" size="2rem" />
 <Flag code="fr" title={null} />    // decorative: aria-hidden
@@ -28,13 +28,17 @@ import "rrr-flag-kit-react/style.css";          // once, e.g. in main.tsx
 
 This renders `<i class="rfk" role="img" aria-label="Slovakia">`, containing the flag's private-use character.
 
+### Size
+
+Both components draw the flag the same size by default: **0.7em tall** (about the height of a capital M in typical fonts), **1.05em wide**, sitting on the text baseline. That means it follows the surrounding `font-size`. The `size` prop always sets the flag's height, in either component. `FLAG_HEIGHT_EM` (0.7) is exported if you need the ratio.
+
 ## SVG backgrounds
 
 ```tsx
 import { FlagBackground } from "rrr-flag-kit-react";
 import "rrr-flag-kit-react/background.css";
 
-<FlagBackground code="sk" />                    // icon, 1.5em x 1em
+<FlagBackground code="sk" />                    // icon, 1.05em x 0.7em, same as <Flag>
 <FlagBackground code="jp" size={40} />          // 60 x 40 px
 
 // container: the flag fills the box behind the children ("cover" by default)
@@ -48,7 +52,7 @@ import "rrr-flag-kit-react/background.css";
 | `as` | `span`, or `div` when it has children | Element to render |
 | `fit` | `contain`, or `cover` when it has children | Background size |
 | `position` | `center` | Background position. Use `left` to keep hoist-side emblems visible. |
-| `width`, `height`, `size` | `1.5em` × `1em` | Box size. `size` sets the height and makes the width 1.5 × that. |
+| `width`, `height`, `size` | `1.05em` × `0.7em` | Box size. `size` sets the height and makes the width 1.5 × that. |
 
 ### Loading only the flags you use
 

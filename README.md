@@ -21,7 +21,7 @@ The fonts are **COLRv0** colour fonts. Each flag is made of flat colour layers, 
 <i class="fi fi-sk"></i> Slovakia
 ```
 
-A flag is `1em` tall and `1.5em` wide, so `font-size` sets its height.
+Every method draws the flag the same size: `0.7em` tall (about the height of a capital M), `1.05em` wide, sitting on the text baseline. It follows `font-size`, so a flag in 16 px text is about 11 × 17 px. Flags that come from emoji also get a little space on each side, so two flags in a row don't touch.
 
 ### SVG background images
 

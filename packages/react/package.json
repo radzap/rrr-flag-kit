@@ -1,6 +1,6 @@
 {
   "name": "rrr-flag-kit-react",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "React components for rrr-flag-kit: 255 colour 3:2 country flags as a COLRv0 icon font (custom codepoints) or SVG backgrounds.",
   "license": "MIT",
   "author": "radzap",

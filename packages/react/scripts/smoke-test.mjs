@@ -12,6 +12,9 @@ const dist = new URL("../dist/", import.meta.url);
 
 assert.equal(typeof cjs.Flag, "object", "CJS build exports Flag");
 assert.equal(flagCodes.length, 255);
+assert.equal(esm.FLAG_HEIGHT_EM, 0.7);
+assert.match(renderToStaticMarkup(h(Flag, { code: "sk", size: "1rem" })), /font-size:calc\(1rem \/ 0\.7\)/);
+assert.match(renderToStaticMarkup(h(FlagBackground, { code: "sk", size: 20 })), /height:20px;width:30px/);
 assert.equal(getFlag("SK").codepoint, 0xe0ca);
 assert.equal(getFlag("sk").char, "\uE0CA");
 assert.equal(getFlag("gb_eng").code, "gb-eng");
@@ -22,7 +25,7 @@ assert.equal(flagEmoji("sk"), "🇸🇰");
 assert.deepEqual(getFlag("mf").sameFlagAs.includes("fr"), true);
 
 let html = renderToStaticMarkup(h(Flag, { code: "sk", size: 24 }));
-assert.equal(html, '<i class="rfk" style="font-size:24px" data-flag="sk" role="img" aria-label="Slovakia" title="Slovakia">\uE0CA</i>');
+assert.equal(html, '<i class="rfk" style="font-size:34.286px" data-flag="sk" role="img" aria-label="Slovakia" title="Slovakia">\uE0CA</i>');
 html = renderToStaticMarkup(h(Flag, { code: "de", title: null, className: "x" }));
 assert.match(html, /^<i class="rfk x" data-flag="de" aria-hidden="true">.<\/i>$/u);
 assert.equal(renderToStaticMarkup(h(Flag, { code: "nope", fallback: "?" })), "?");
@@ -33,7 +36,7 @@ html = renderToStaticMarkup(h(FlagBackground, { code: "eu", height: 120 }, h("b"
 assert.equal(html, '<div class="rfk-bg rfk-bg-eu rfk-bg-cover" style="height:120px;width:auto" data-flag="eu"><b>Hi</b></div>');
 
 html = renderToStaticMarkup(h(FlagBackground, { code: "sk", svgBase: "/flags", position: "left" }));
-assert.equal(html, '<span class="rfk-bg-url" style="display:inline-block;vertical-align:-0.2em;width:1.5em;height:1em;background-image:url(&quot;/flags/sk.svg&quot;);background-repeat:no-repeat;background-size:contain;background-position:left" data-flag="sk" role="img" aria-label="Slovakia" title="Slovakia"></span>');
+assert.equal(html, '<span class="rfk-bg-url" style="display:inline-block;vertical-align:baseline;width:1.05em;height:0.7em;background-image:url(&quot;/flags/sk.svg&quot;);background-repeat:no-repeat;background-size:contain;background-position:left" data-flag="sk" role="img" aria-label="Slovakia" title="Slovakia"></span>');
 esm.setFlagSvgBase("https://cdn.example/svg");
 assert.match(renderToStaticMarkup(h(FlagBackground, { code: "fr" })), /url\(&quot;https:\/\/cdn\.example\/svg\/fr\.svg&quot;\)/);
 esm.setFlagSvgBase(null);
