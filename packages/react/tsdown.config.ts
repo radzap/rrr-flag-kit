@@ -7,5 +7,5 @@ export default defineConfig({
   clean: true,
   target: "es2019",
   platform: "neutral",
-  external: ["react", "react/jsx-runtime"],
+  deps: { neverBundle: ["react", "react/jsx-runtime"] },
 });

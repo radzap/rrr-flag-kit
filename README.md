@@ -72,6 +72,15 @@ cd packages/react && npm install && npm run build && npm test   # after python b
 
 You need Python 3.11 or newer (CI uses 3.15) and, for the React package, Node.js 20 or newer (CI uses 26 LTS).
 
+On Windows, one command rebuilds everything. It cleans the old output, sets up `.venv`, builds the kit, then builds and tests the React package:
+
+```bat
+build.bat          :: everything
+build.bat fonts    :: only fonts, CSS, SVG and JSON (no Node.js needed)
+```
+
+Manually, or on Linux and macOS:
+
 ```sh
 python -m venv .venv
 .venv/Scripts/pip install -r build/requirements.txt   # Windows   (Linux/macOS: .venv/bin/pip)
@@ -79,7 +88,19 @@ python -m venv .venv
 .venv/Scripts/python build/build.py --check           # validate sources only
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) builds on every push and uploads `dist/` as an artifact. When you push a tag `vX.Y.Z`, it also creates a GitHub release with a zip of `dist/`.
+The fonts, CSS, JSON and React build output are always generated from `svg/`. They are git-ignored (`*.ttf`, `*.woff2`, `dist/`), and CI fails if any of them get committed, so they can never go stale.
+
+GitHub Actions (`.github/workflows/build.yml`):
+
+* **Every push and pull request:** builds the kit and the React package, runs the tests, and checks that the codepoint map is committed and that the version numbers match. It uploads `dist/` and the release files as artifacts.
+* **A tag `vX.Y.Z`:** additionally publishes exactly those tested files:
+  * a **GitHub Release** with `rrr-flag-kit-X.Y.Z.zip`, `rrr-flag-kit.ttf`, `rrr-flag-kit.woff2` and the React tarball
+  * **npm** as `rrr-flag-kit-react`, through trusted publishing, so no token is stored
+  * **GitHub Packages** as `@radzap/rrr-flag-kit-react`
+
+  A version that already exists on a registry is skipped, so re-running a release is safe.
+
+To release, set the same version in `build/build.py` (`VERSION`) and `packages/react/package.json`, commit, then `git tag vX.Y.Z && git push origin main --tags`.
 
 ## Adding or changing a flag
 

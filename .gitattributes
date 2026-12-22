@@ -8,3 +8,7 @@
 *.png   binary
 *.ico   binary
 *.tgz   binary
+
+# Windows batch files must keep CRLF or cmd.exe can misparse labels/goto
+*.bat text eol=crlf
+*.cmd text eol=crlf
