@@ -1,3 +1,29 @@
+# build output (rebuilt by build/build.py and CI)
+/dist/
+
+# Python
 .venv/
+venv/
 __pycache__/
-dist/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+*.tgz
+npm-debug.log*
+
+# local environment / secrets
+.env
+.env.*
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

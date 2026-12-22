@@ -1,5 +1,12 @@
+# installed
 node_modules/
+
+# build output (npm run build)
 dist/
 build-css/
 src/generated.ts
 LICENSE
+
+# npm pack
+*.tgz
+npm-debug.log*

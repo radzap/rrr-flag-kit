@@ -119,7 +119,7 @@ def load_codepoints(codes, check_only):
     if added and not check_only:
         MAP_FILE.parent.mkdir(parents=True, exist_ok=True)
         ordered = dict(sorted(mapping.items(), key=lambda kv: int(kv[1], 16)))
-        MAP_FILE.write_text(json.dumps(ordered, indent=1) + "\n", "utf-8")
+        MAP_FILE.write_text(json.dumps(ordered, indent=1) + "\n", "utf-8", newline="\n")
     return {c: int(v, 16) for c, v in mapping.items()}, added
 
 
