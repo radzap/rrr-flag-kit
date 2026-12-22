@@ -1,0 +1,74 @@
+{
+  "name": "rrr-flag-kit-react",
+  "version": "1.0.0",
+  "description": "React components for rrr-flag-kit: 255 colour 3:2 country flags as a COLRv0 icon font (custom codepoints) or SVG backgrounds.",
+  "license": "MIT",
+  "author": "radzap",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/radzap/rrr-flag-kit.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/radzap/rrr-flag-kit/tree/main/packages/react#readme",
+  "bugs": {
+    "url": "https://github.com/radzap/rrr-flag-kit/issues"
+  },
+  "keywords": [
+    "react",
+    "flags",
+    "country-flags",
+    "flag-icons",
+    "icon-font",
+    "svg",
+    "emoji",
+    "iso-3166"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./style.css": "./dist/style.css",
+    "./background.css": "./dist/background.css",
+    "./emoji.css": "./dist/emoji.css",
+    "./fonts/*": "./dist/fonts/*",
+    "./svg/*": "./dist/svg/*",
+    "./flags.json": "./dist/flags.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepare-assets": "node scripts/prepare.mjs",
+    "build": "node scripts/prepare.mjs && tsdown && node scripts/copy-assets.mjs",
+    "test": "node scripts/smoke-test.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "peerDependencies": {
+    "react": ">=17"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.11",
+    "typescript": "^7.1.2"
+  }
+}
