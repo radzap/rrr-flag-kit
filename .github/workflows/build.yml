@@ -53,4 +53,8 @@ jobs:
         working-directory: packages/react
         run: |
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME" || { echo "tag does not match package.json version"; exit 1; }
-          npm publish --access public   # trusted publishing (OIDC): no token, provenance is automatic
+          if npm view "$(node -p "require('./package.json').name")@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep -q .; then
+            echo "${GITHUB_REF_NAME#v} is already on npm - skipping publish"
+          else
+            npm publish --access public   # trusted publishing (OIDC): no token, provenance is automatic
+          fi

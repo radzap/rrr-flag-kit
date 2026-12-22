@@ -1,0 +1,10 @@
+# Store text with LF in the repository regardless of each contributor's core.autocrlf
+* text=auto eol=lf
+
+*.ttf   binary
+*.otf   binary
+*.woff  binary
+*.woff2 binary
+*.png   binary
+*.ico   binary
+*.tgz   binary
