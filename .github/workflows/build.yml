@@ -1,21 +1,20 @@
 name: build
 
-# Every push / PR: build the kit (fonts, CSS, SVG, JSON) from svg/*.svg and the React package, test, upload artifacts.
-# Tag vX.Y.Z:     additionally publish exactly those artifacts:
-#                 - GitHub Release (kit zip, TTF, WOFF2, React tarball)
+# Push / PR:        build the kit (fonts, CSS, SVG, JSON) from svg/*.svg and the React package, test, upload artifacts.
+# Manual run (main): additionally release version X.Y.Z from packages/react/package.json:
+#                 - tag vX.Y.Z on the built commit + GitHub Release (kit zip, TTF, WOFF2, React tarball)
 #                 - npm             rrr-flag-kit-react           (trusted publishing / OIDC, no token)
 #                 - GitHub Packages @<owner>/rrr-flag-kit-react  (GITHUB_TOKEN)
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
-  workflow_dispatch:
+  workflow_dispatch:   # "Run workflow" button = build + release + publish
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
@@ -55,15 +54,12 @@ jobs:
           git diff --exit-code metadata/codepoints.json || {
             echo "::error::new flags got codepoints - run the build locally and commit metadata/codepoints.json"; exit 1; }
 
-      - name: Versions must match (kit, React package, tag)
+      - name: Versions must match (kit, React package)
         id: version
         run: |
           kit=$(node -p "require('./dist/rrr-flag-kit.json').version")
           pkg=$(node -p "require('./packages/react/package.json').version")
           [ "$kit" = "$pkg" ] || { echo "::error::kit version $kit (build/build.py) != React package version $pkg"; exit 1; }
-          if [[ "$GITHUB_REF" == refs/tags/v* ]] && [ "v$pkg" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match version $pkg"; exit 1
-          fi
           echo "version=$pkg" >> "$GITHUB_OUTPUT"
 
       - name: React - build and test
@@ -100,7 +96,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # only a manual run on main releases
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -119,15 +116,26 @@ jobs:
         with:
           node-version: 26   # ships npm 11.x; trusted publishing needs npm >= 11.5.1
 
-      - name: GitHub Release
+      - name: Tag must be new (or already on this commit)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # gh api exits non-zero (and prints the error body) when the tag does not exist yet
+          if tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha 2>/dev/null) && [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::v$VERSION is already released from another commit ($tagged). Bump VERSION in build/build.py and packages/react/package.json."
+            exit 1
+          fi
+
+      - name: GitHub Release (creates tag vX.Y.Z)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
           files=(out/rrr-flag-kit-"$VERSION".zip out/rrr-flag-kit.ttf out/rrr-flag-kit.woff2 out/rrr-flag-kit-react-"$VERSION".tgz)
-          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber -R "$GITHUB_REPOSITORY"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber -R "$GITHUB_REPOSITORY"
           else
-            gh release create "$GITHUB_REF_NAME" "${files[@]}" --generate-notes -R "$GITHUB_REPOSITORY"
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "rrr-flag-kit $tag" --generate-notes -R "$GITHUB_REPOSITORY"
           fi
 
       - name: npm (trusted publishing, no token)

@@ -93,14 +93,14 @@ The fonts, CSS, JSON and React build output are always generated from `svg/`. Th
 GitHub Actions (`.github/workflows/build.yml`):
 
 * **Every push and pull request:** builds the kit and the React package, runs the tests, and checks that the codepoint map is committed and that the version numbers match. It uploads `dist/` and the release files as artifacts.
-* **A tag `vX.Y.Z`:** additionally publishes exactly those tested files:
+* **Run it manually** on `main` (**Actions → build → Run workflow**) to also release. It creates the tag `vX.Y.Z` from the package version and publishes exactly the files it just built and tested:
   * a **GitHub Release** with `rrr-flag-kit-X.Y.Z.zip`, `rrr-flag-kit.ttf`, `rrr-flag-kit.woff2` and the React tarball
   * **npm** as `rrr-flag-kit-react`, through trusted publishing, so no token is stored
   * **GitHub Packages** as `@radzap/rrr-flag-kit-react`
 
-  A version that already exists on a registry is skipped, so re-running a release is safe.
+  If `vX.Y.Z` already exists on a different commit, the release stops and tells you to bump the version. Re-running on the same commit is safe, because versions that are already published are skipped.
 
-To release, set the same version in `build/build.py` (`VERSION`) and `packages/react/package.json`, commit, then `git tag vX.Y.Z && git push origin main --tags`.
+To release, set the same version in `build/build.py` (`VERSION`) and `packages/react/package.json`. Commit and push to `main`, then click **Run workflow**. With the GitHub CLI: `gh workflow run build.yml --ref main`.
 
 ## Adding or changing a flag
 
